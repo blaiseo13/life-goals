@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Goals · Reading</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life Goals">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">✦</span> Life Goals <span class="sub">Reading</span></div>
+  <div class="top-right">
+    <span id="modeChip" class="chip" hidden></span>
+    <span id="userChip" class="user" hidden></span>
+    <button id="signOutBtn" class="btn ghost sm" hidden>Sign out</button>
+  </div>
+</header>
+
+<section id="signin" class="signin" hidden>
+  <div class="signin-card">
+    <div class="signin-sky" aria-hidden="true"></div>
+    <h1>Your reading, written in the stars</h1>
+    <p>Set a reading goal, log your pages on a calendar, and see what your friends are reading.</p>
+    <button id="signInBtn" class="btn primary lg">Sign in with Google</button>
+    <p class="fine">Free. Your books and log are private. Friends you invite see only what you are reading now and your goal progress.</p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <section class="hero" aria-label="Goal progress">
+    <div class="sky-wrap"><svg id="sky" role="img" aria-label="Goal constellations"></svg></div>
+    <div class="hero-side">
+      <div id="ring" class="ring"></div>
+      <div id="heroText" class="hero-text"></div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="today" class="on"><span>📖</span>Today</button>
+    <button role="tab" data-tab="calendar"><span>📅</span>Calendar</button>
+    <button role="tab" data-tab="shelf"><span>📚</span>Shelf</button>
+    <button role="tab" data-tab="friends"><span>👥</span>Friends</button>
+  </nav>
+
+  <section id="view-today" class="view"></section>
+  <section id="view-calendar" class="view" hidden></section>
+  <section id="view-shelf" class="view" hidden></section>
+  <section id="view-friends" class="view" hidden></section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <button class="x" data-close aria-label="Close">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="firebase-config.js?v=1"></script>
+<script src="rules-mirror.js?v=1"></script>
+<script>
+  // Firebase mode when a config is filled in (and not forced to demo with ?demo=1); otherwise demo mode.
+  (function () {
+    var cfg = window.LGC_FIREBASE_CONFIG;
+    var demo = !cfg || !cfg.apiKey || /[?&]demo=1/.test(location.search);
+    document.write('<script src="' + (demo ? 'store-demo.js' : 'store-firebase.js') + '?v=1"><\/script>');
+  })();
+</script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

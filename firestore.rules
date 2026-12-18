@@ -1,0 +1,70 @@
+rules_version = '2';
+// Life Goals Calendar - Firestore security rules.
+// Mirrored for demo mode and node tests in rules-mirror.js: change both together.
+//
+// users/{uid}                    private profile + goal       -> only that user
+// users/{uid}/books/{id}         their books                  -> only that user
+// users/{uid}/logs/{id}          their reading log            -> only that user
+// users/{uid}/friends/{fid}      "fid may read my shared doc" -> owner reads; made only through a valid invite
+// shared/{uid}                   now reading + goal progress  -> that user writes; that user + friends read
+// invites/{code}                 invite link (unguessable)    -> any signed-in user may open one by its code; nobody can list them
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isFriendOf(ownerId) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(ownerId)/friends/$(request.auth.uid));
+    }
+    // An invite with this code exists, was made by fromUid, and has not expired.
+    function validInvite(code, fromUid) {
+      let path = /databases/$(database)/documents/invites/$(code);
+      return code is string && exists(path)
+        && get(path).data.from == fromUid
+        && request.time < get(path).data.expiresAt;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isMe(uid);
+
+      match /books/{bookId} { allow read, write: if isMe(uid); }
+      match /logs/{logId}   { allow read, write: if isMe(uid); }
+
+      match /friends/{friendUid} {
+        allow read: if isMe(uid);
+        // Either side can end the friendship.
+        allow delete: if isMe(uid) || isMe(friendUid);
+        allow update: if false;
+        // The person accepting an invite writes BOTH entries:
+        //  - their own list (uid = me, friend = the inviter, invite made by the inviter)
+        //  - the inviter's list (friend = me, invite made by uid = the inviter)
+        allow create: if signedIn() && uid != friendUid
+          && request.resource.data.keys().hasOnly(['via', 'name', 'since'])
+          && (
+               (isMe(uid) && validInvite(request.resource.data.via, friendUid))
+            || (isMe(friendUid) && validInvite(request.resource.data.via, uid))
+          );
+      }
+    }
+
+    match /shared/{uid} {
+      allow get: if isMe(uid) || isFriendOf(uid);
+      allow list: if false;
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'reading', 'goal', 'updatedAt']);
+      allow delete: if isMe(uid);
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.size() >= 20
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'createdAt', 'expiresAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(31, 'd');
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      allow update: if false;
+    }
+  }
+}
